@@ -1,8 +1,8 @@
 /**
- * @typedef {{ id: string, name: string, price: number, category: string }} MenuItem
+ * @typedef {{ id: string, name: string, price: number, category: string, costPrice: number }} MenuItem
  * @typedef {{ id: string, name: string }} TableItem
  * @typedef {{ id: string, label: string, isAvailable: boolean }} BoardItem
- * @typedef {{ id: string, name: string, price: number, qty: number, note: string }} SessionItem
+ * @typedef {{ id: string, name: string, price: number, qty: number, note: string, costPrice: number }} SessionItem
  * @typedef {{ sessionId: string, bindType: 'table'|'board'|null, bindId: string|null, bindLabel: string|null, groupLabel: string|null, startTime: string, orderType: 'dine_in'|'takeaway', paymentMethod: string, items: SessionItem[], discountType: 'percent'|'nominal', discountValue: number, paidAmount: number, status: string }} SessionData
  * @typedef {{ endTime: string, subtotal: number, discount: number, grandTotal: number, isSplitBill: boolean }} HistoryMeta
  * @typedef {SessionData & HistoryMeta} HistoryEntry
@@ -23,13 +23,13 @@ export const STORAGE_KEYS = {
 };
 
 export const DEFAULT_MENU = [
-  { id: 'm1', name: 'Ayam Bakar Madu', price: 28000, category: 'Makanan' },
-  { id: 'm2', name: 'Nasi Goreng Special', price: 25000, category: 'Makanan' },
-  { id: 'm3', name: 'Soto Ayam Kampung', price: 22000, category: 'Makanan' },
-  { id: 'm4', name: 'Kentang Goreng', price: 15000, category: 'Lainnya' },
-  { id: 'm5', name: 'Es Teh Manis', price: 6000, category: 'Minuman' },
-  { id: 'm6', name: 'Jus Alpukat', price: 15000, category: 'Minuman' },
-  { id: 'm7', name: 'Kopi Susu Gula Aren', price: 18000, category: 'Minuman' }
+  { id: 'm1', name: 'Ayam Bakar Madu', price: 28000, category: 'Makanan', costPrice: 15000 },
+  { id: 'm2', name: 'Nasi Goreng Special', price: 25000, category: 'Makanan', costPrice: 12000 },
+  { id: 'm3', name: 'Soto Ayam Kampung', price: 22000, category: 'Makanan', costPrice: 11000 },
+  { id: 'm4', name: 'Kentang Goreng', price: 15000, category: 'Lainnya', costPrice: 7000 },
+  { id: 'm5', name: 'Es Teh Manis', price: 6000, category: 'Minuman', costPrice: 2000 },
+  { id: 'm6', name: 'Jus Alpukat', price: 15000, category: 'Minuman', costPrice: 8000 },
+  { id: 'm7', name: 'Kopi Susu Gula Aren', price: 18000, category: 'Minuman', costPrice: 9000 }
 ];
 
 export const DEFAULT_TABLES = [

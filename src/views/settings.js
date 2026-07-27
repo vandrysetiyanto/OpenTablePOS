@@ -61,6 +61,19 @@ export function renderSettingsView(container) {
         </div>
       </div>
 
+      <div class="bg-white dark:bg-gray-800 p-4 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm space-y-3">
+        <h4 class="font-bold text-xs text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">🖨️ Printer Bluetooth</h4>
+        <p class="text-[11px] text-gray-500" id="printer-status-text">Status: <span id="printer-status-label" class="font-semibold ${settings.printerConnected ? 'text-emerald-600' : 'text-gray-400'}">${settings.printerConnected ? 'Terhubung' : 'Belum terhubung'}</span></p>
+        ${settings.printerConnected ? `
+          <p class="text-[11px] text-indigo-600 font-semibold">${escapeHtml(settings.printerName || '')}</p>
+        ` : ''}
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="window.connectBluetoothPrinter()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl">🔍 Cari Printer</button>
+          ${settings.printerConnected ? `<button onclick="window.disconnectBluetoothPrinter()" class="py-2.5 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 font-bold text-xs rounded-xl border border-red-200 dark:border-red-800">🔌 Putuskan</button>` : ''}
+        </div>
+        <p class="text-[9px] text-gray-400 leading-tight">⚠️ Hanya printer BLE support. Untuk printer Bluetooth biasa, gunakan tombol "Cetak" (browser print dialog).</p>
+      </div>
+
       <div class="bg-white dark:bg-gray-800 p-4 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm space-y-2">
         <h4 class="font-bold text-xs text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">📦 Cadangan Data</h4>
         <p class="text-[11px] text-gray-500">Unduh data toko untuk cadangan atau pindah HP.</p>

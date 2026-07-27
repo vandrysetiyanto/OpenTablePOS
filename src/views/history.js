@@ -19,6 +19,12 @@ export function renderHistoryView(container) {
 
   const totalRevenue = filteredHistory.reduce((sum, h) => sum + h.grandTotal, 0);
 
+  // ── P&L Calculations ──
+  const totalCOGS = filteredHistory.reduce((sum, h) =>
+    sum + (h.items || []).reduce((s, item) => s + (item.qty * (item.costPrice || 0)), 0), 0);
+  const grossProfit = totalRevenue - totalCOGS;
+  const marginPercent = totalRevenue > 0 ? ((grossProfit / totalRevenue) * 100) : 0;
+
   // Top items stat
   const itemStats = {};
   filteredHistory.forEach(h => (h.items || []).forEach(item => {
@@ -46,6 +52,30 @@ export function renderHistoryView(container) {
         <button onclick="window.setHistoryFilter('all')" class="px-3 py-1 rounded-xl text-xs font-bold transition-all ${historyFilterPeriod === 'all' ? 'bg-white text-indigo-800 shadow' : 'bg-white/10 text-white'}">Semua</button>
       </div>
     </div>
+
+    ${filteredHistory.length > 0 ? `
+      <div class="bg-white dark:bg-gray-800 p-4 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm mb-4">
+        <h3 class="font-bold text-xs text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-3">📊 Laba Rugi</h3>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="text-center p-2.5 bg-indigo-50 dark:bg-gray-700/50 rounded-2xl">
+            <p class="text-[9px] text-gray-500 dark:text-gray-400 font-medium uppercase">Omset</p>
+            <p class="font-black text-sm text-indigo-600 dark:text-indigo-400 mt-1">${formatRp(totalRevenue)}</p>
+          </div>
+          <div class="text-center p-2.5 bg-amber-50 dark:bg-gray-700/50 rounded-2xl">
+            <p class="text-[9px] text-gray-500 dark:text-gray-400 font-medium uppercase">Modal</p>
+            <p class="font-black text-sm text-amber-600 dark:text-amber-400 mt-1">${formatRp(totalCOGS)}</p>
+          </div>
+          <div class="text-center p-2.5 bg-emerald-50 dark:bg-gray-700/50 rounded-2xl">
+            <p class="text-[9px] text-gray-500 dark:text-gray-400 font-medium uppercase">Laba Kotor</p>
+            <p class="font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">${formatRp(grossProfit)}</p>
+          </div>
+        </div>
+        <div class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-700 flex justify-between text-[10px] text-gray-500">
+          <span>Margin Laba</span>
+          <span class="font-bold ${marginPercent >= 50 ? 'text-emerald-600' : marginPercent >= 30 ? 'text-amber-600' : 'text-red-500'}">${marginPercent.toFixed(1)}%</span>
+        </div>
+      </div>
+    ` : ''}
 
     ${topItems.length > 0 ? `
       <div class="bg-white dark:bg-gray-800 p-4 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm mb-4">

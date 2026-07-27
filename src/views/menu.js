@@ -26,7 +26,10 @@ export function renderMenuView(container) {
             <span class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-[10px] font-semibold rounded-full">${escapeHtml(item.category)}</span>
           </div>
           <div class="flex items-center space-x-3">
-            <span class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">${formatRp(item.price)}</span>
+            <div class="text-right">
+              <span class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">${formatRp(item.price)}</span>
+              ${isOwner ? `<p class="text-[9px] text-gray-400 mt-0.5">Modal ${formatRp(item.costPrice || 0)}</p>` : ''}
+            </div>
             ${isOwner ? `<button onclick="window.deleteMenuItem('${item.id}')" class="text-xs text-red-500 hover:text-red-700 p-1">🗑️</button>` : ''}
           </div>
         </div>
@@ -46,11 +49,15 @@ export async function handlePromptAddMenuItem() {
   const price = parseFloat(priceStr);
   if (isNaN(price) || price < 0) return showToast('Harga tidak valid', '⚠️');
 
+  const costStr = await showPromptModal('Tambah Menu', 'Harga Modal (Rp):');
+  const costPrice = parseFloat(costStr) || 0;
+  if (costPrice < 0) return showToast('Modal tidak valid', '⚠️');
+
   const cat = await showPromptModal('Tambah Menu', 'Kategori (Makanan/Minuman/Lainnya):');
   if (!cat || !cat.trim()) return;
 
-  addMenuItem(name.trim(), price, cat.trim());
-  logAudit('menu_add', `Menu baru: ${name.trim()} (${cat.trim()} — ${price})`);
+  addMenuItem(name.trim(), price, cat.trim(), costPrice);
+  logAudit('menu_add', `Menu baru: ${name.trim()} (${cat.trim()} — ${price}, modal ${costPrice})`);
   showToast('Menu berhasil ditambahkan', '✅');
 }
 

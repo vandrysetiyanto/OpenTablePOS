@@ -75,7 +75,8 @@ export function addItemToSession(sessionId, menuItem) {
       name: menuItem.name,
       price: menuItem.price,
       qty: 1,
-      note: ''
+      note: '',
+      costPrice: menuItem.costPrice || 0
     });
   }
   setData(STORAGE_KEYS.SESSIONS, sessions);

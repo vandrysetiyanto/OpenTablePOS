@@ -49,10 +49,10 @@ export function getMenu() {
   return getData(STORAGE_KEYS.MENU, DEFAULT_MENU);
 }
 
-/** @param {string} name @param {number} price @param {string} category @returns {import('../constants.js').MenuItem[]} */
-export function addMenuItem(name, price, category) {
+/** @param {string} name @param {number} price @param {string} category @param {number} [costPrice] @returns {import('../constants.js').MenuItem[]} */
+export function addMenuItem(name, price, category, costPrice = 0) {
   const menu = getMenu();
-  menu.push({ id: 'm-' + Date.now(), name, price, category });
+  menu.push({ id: 'm-' + Date.now(), name, price, category, costPrice });
   setData(STORAGE_KEYS.MENU, menu);
   return menu;
 }

@@ -18,6 +18,7 @@ import { renderHistoryView, setHistoryFilter, handleExportCSV } from './views/hi
 import { renderSettingsView, handleSaveSettings, handleToggleDarkMode, handleExportBackup, handleImportJSON, handleResetAllData } from './views/settings.js';
 import { exportHistoryCSV } from './utils/csv.js';
 import { printDirect, captureElementAsImage, shareText, buildKitchenText, buildReceiptText } from './utils/print.js';
+import { connectPrinter, disconnectPrinter, printViaBluetooth, printViaBrowser } from './services/printer.js';
 
 // ───────────────────────────────────────────────
 // Expose all functions to window for inline onclick
@@ -358,6 +359,33 @@ window.printDirectThermal = printDirect;
 window.captureReceiptImage = (cardId) => {
   showToast('Membuat gambar...', '⏳');
   captureElementAsImage(cardId);
+};
+window.printBluetoothReceipt = () => {
+  const sid = getState().currentSessionId;
+  if (!sid) return showToast('Tidak ada sesi aktif', '⚠️');
+  printViaBluetooth(sid).then(result => {
+    if (result.success) {
+      showToast('Cetak Bluetooth berhasil', '🖨️');
+    } else if (result.fallback) {
+      showToast(result.error + ' — Gunakan tombol Cetak', '⚠️');
+    } else {
+      showToast(result.error, '❌');
+    }
+  });
+};
+window.connectBluetoothPrinter = async () => {
+  const result = await connectPrinter();
+  if (result.success) {
+    showToast(`Terhubung ke ${result.name}`, '🔵');
+    renderView();
+  } else if (result.error !== 'Tidak ada printer dipilih') {
+    showToast(result.error, '❌');
+  }
+};
+window.disconnectBluetoothPrinter = async () => {
+  await disconnectPrinter();
+  showToast('Printer diputuskan', '🔌');
+  renderView();
 };
 
 // ── BILLING ──

@@ -56,6 +56,13 @@ describe('addItemToSession', () => {
     expect(session.items[0].qty).toBe(2);
   });
 
+  it('propagates costPrice from menu item to session item', () => {
+    const sid = createSession('table', 't1', 'Meja 1');
+    addItemToSession(sid, menuItem);
+    const session = getActiveSession(sid);
+    expect(session.items[0].costPrice).toBe(15000);
+  });
+
   it('returns false for invalid session', () => {
     const result = addItemToSession('invalid', menuItem);
     expect(result).toBe(false);
