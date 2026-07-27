@@ -125,6 +125,7 @@ export function partialUpdateSessionView(sessionId) {
 
   const menuGrid = document.getElementById('menu-grid');
   const savedScrollTop = menuGrid ? menuGrid.scrollTop : 0;
+  const focusedId = document.activeElement ? document.activeElement.id : null;
 
   const itemsSection = document.getElementById('ordered-items-section');
   if (itemsSection) {
@@ -138,6 +139,11 @@ export function partialUpdateSessionView(sessionId) {
 
   if (menuGrid) {
     menuGrid.scrollTop = savedScrollTop;
+  }
+
+  if (focusedId) {
+    const toFocus = document.getElementById(focusedId);
+    if (toFocus) toFocus.focus();
   }
 }
 

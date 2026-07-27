@@ -5,6 +5,107 @@ import { escapeHtml, formatRp, formatDateTime } from '../format.js';
 import { getSessionSubtotal, calcDiscount, saveItemNote } from '../services/session.js';
 import { showToast } from './toast.js';
 
+let previousActiveElement = null;
+let activeModalElement = null;
+
+function getFocusableElements(container) {
+  return container.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+  );
+}
+
+const ESCAPE_CLOSE_MAP = {
+  'pin-modal': 'closePinModal',
+  'change-pin-modal': 'closeChangePinModal',
+  'note-modal': 'closeNoteModal',
+  'receipt-modal': 'closeReceiptModal',
+  'kitchen-modal': 'closeKitchenModal',
+  'confirm-modal': 'confirmCancel',
+  'prompt-modal': 'promptCancel',
+};
+
+function trapFocus(event) {
+  if (!activeModalElement) return;
+  const modalId = activeModalElement.id;
+  if (event.key === 'Escape') {
+    const closeFn = ESCAPE_CLOSE_MAP[modalId];
+    if (closeFn && typeof window[closeFn] === 'function') {
+      window[closeFn]();
+    }
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const focusable = getFocusableElements(activeModalElement);
+  if (focusable.length === 0) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function openModal(modalId, focusId, labelledById) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  previousActiveElement = document.activeElement;
+  activeModalElement = modal;
+  modal.classList.remove('hidden');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  if (labelledById) modal.setAttribute('aria-labelledby', labelledById);
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el) el.focus();
+  } else {
+    const firstFocusable = getFocusableElements(modal)[0];
+    if (firstFocusable) firstFocusable.focus();
+  }
+  document.addEventListener('keydown', trapFocus);
+}
+
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.removeAttribute('role');
+  modal.removeAttribute('aria-modal');
+  if (activeModalElement === modal) {
+    activeModalElement = null;
+    document.removeEventListener('keydown', trapFocus);
+  }
+  if (previousActiveElement && previousActiveElement.focus) {
+    previousActiveElement.focus();
+    previousActiveElement = null;
+  }
+}
+
+// ── PIN Modal ──
+export function openPinModal() {
+  document.getElementById('pin-input').value = '';
+  openModal('pin-modal', 'pin-input', 'pin-modal-title');
+}
+
+export function closePinModal() {
+  closeModal('pin-modal');
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// ── Change PIN Modal ──
+export function openChangePinModal() {
+  document.getElementById('new-pin-input').value = '';
+  openModal('change-pin-modal', 'new-pin-input', null);
+}
+
+export function closeChangePinModal() {
+  closeModal('change-pin-modal');
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// ── Note Modal ──
 function formatBindingLabel(session) {
   const label = session.bindLabel || session.tableName || '-';
   if (session.bindType === 'board') return `PAPAN #${label}`;
@@ -12,35 +113,6 @@ function formatBindingLabel(session) {
   return label.toUpperCase();
 }
 
-// ── PIN Modal ──
-/** @returns {void} */
-export function openPinModal() {
-  document.getElementById('pin-input').value = '';
-  document.getElementById('pin-modal').classList.remove('hidden');
-  document.getElementById('pin-input').focus();
-}
-
-/** @returns {void} */
-export function closePinModal() {
-  document.getElementById('pin-modal').classList.add('hidden');
-  if (document.activeElement) document.activeElement.blur();
-}
-
-// ── Change PIN Modal ──
-/** @returns {void} */
-export function openChangePinModal() {
-  document.getElementById('new-pin-input').value = '';
-  document.getElementById('change-pin-modal').classList.remove('hidden');
-}
-
-/** @returns {void} */
-export function closeChangePinModal() {
-  document.getElementById('change-pin-modal').classList.add('hidden');
-  if (document.activeElement) document.activeElement.blur();
-}
-
-// ── Note Modal ──
-/** @param {string} sessionId @param {number} itemIndex */
 export function openNoteModal(sessionId, itemIndex) {
   const sessions = getData(STORAGE_KEYS.SESSIONS, {});
   const session = sessions[sessionId];
@@ -49,17 +121,15 @@ export function openNoteModal(sessionId, itemIndex) {
   setState({ editingItemNoteIdx: itemIndex });
   document.getElementById('note-item-title').innerText = session.items[itemIndex].name;
   document.getElementById('note-input').value = session.items[itemIndex].note || '';
-  document.getElementById('note-modal').classList.remove('hidden');
+  openModal('note-modal', 'note-input', null);
 }
 
-/** @returns {void} */
 export function closeNoteModal() {
-  document.getElementById('note-modal').classList.add('hidden');
+  closeModal('note-modal');
   setState({ editingItemNoteIdx: null });
   if (document.activeElement) document.activeElement.blur();
 }
 
-/** @param {string} sessionId */
 export function handleSaveItemNote(sessionId) {
   const { editingItemNoteIdx } = getState();
   if (editingItemNoteIdx === null || !sessionId) return;
@@ -72,7 +142,6 @@ export function handleSaveItemNote(sessionId) {
 }
 
 // ── Receipt Modal ──
-/** @param {string} sessionId */
 export function openReceiptModal(sessionId) {
   const sessions = getData(STORAGE_KEYS.SESSIONS, {});
   const settings = getData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
@@ -118,17 +187,15 @@ export function openReceiptModal(sessionId) {
   document.getElementById('rec-change').innerText = formatRp((session.paidAmount || 0) - grandTotal);
   document.getElementById('rec-footer-msg').innerText = settings.receiptFooter || 'Terima kasih!';
 
-  document.getElementById('receipt-modal').classList.remove('hidden');
+  openModal('receipt-modal', null, null);
 }
 
-/** @returns {void} */
 export function closeReceiptModal() {
-  document.getElementById('receipt-modal').classList.add('hidden');
+  closeModal('receipt-modal');
   if (document.activeElement) document.activeElement.blur();
 }
 
 // ── Kitchen Ticket Modal ──
-/** @param {import('../../constants.js').SessionData} session */
 export function openKitchenModal(session) {
   if (!session) return;
 
@@ -147,64 +214,60 @@ export function openKitchenModal(session) {
     </div>
   `).join('');
 
-  document.getElementById('kitchen-modal').classList.remove('hidden');
+  openModal('kitchen-modal', null, null);
 }
 
-/** @returns {void} */
 export function closeKitchenModal() {
-  document.getElementById('kitchen-modal').classList.add('hidden');
+  closeModal('kitchen-modal');
   if (document.activeElement) document.activeElement.blur();
 }
 
-// ── Confirm Modal (Promise-based, replaces confirm()) ──
+// ── Confirm Modal ──
 let confirmResolve = null;
 
-/** @param {string} title @param {string} message @returns {Promise<boolean>} */
 export function showConfirmModal(title, message) {
   return new Promise((resolve) => {
     confirmResolve = resolve;
     document.getElementById('confirm-title').innerText = title;
     document.getElementById('confirm-message').innerText = message;
-    document.getElementById('confirm-modal').classList.remove('hidden');
+    openModal('confirm-modal', null, 'confirm-title');
   });
 }
 
 window.confirmOk = function () {
-  document.getElementById('confirm-modal').classList.add('hidden');
+  closeModal('confirm-modal');
   if (document.activeElement) document.activeElement.blur();
   if (confirmResolve) { confirmResolve(true); confirmResolve = null; }
 };
 
 window.confirmCancel = function () {
-  document.getElementById('confirm-modal').classList.add('hidden');
+  closeModal('confirm-modal');
   if (document.activeElement) document.activeElement.blur();
   if (confirmResolve) { confirmResolve(false); confirmResolve = null; }
 };
 
-// ── Prompt Modal (Promise-based, replaces prompt()) ──
+// ── Prompt Modal ──
 let promptResolve = null;
 
-/** @param {string} title @param {string} label @param {string} [defaultValue] @returns {Promise<string|null>} */
 export function showPromptModal(title, label, defaultValue = '') {
   return new Promise((resolve) => {
     promptResolve = resolve;
     document.getElementById('prompt-title').innerText = title;
     document.getElementById('prompt-label').innerText = label;
     document.getElementById('prompt-input').value = defaultValue;
-    document.getElementById('prompt-modal').classList.remove('hidden');
-    document.getElementById('prompt-input').focus();
+    openModal('prompt-modal', 'prompt-input', 'prompt-title');
   });
 }
 
 window.promptOk = function () {
   const val = document.getElementById('prompt-input').value;
-  document.getElementById('prompt-modal').classList.add('hidden');
+  closeModal('prompt-modal');
   if (document.activeElement) document.activeElement.blur();
   if (promptResolve) { promptResolve(val); promptResolve = null; }
 };
 
 window.promptCancel = function () {
-  document.getElementById('prompt-modal').classList.add('hidden');
+  closeModal('prompt-modal');
   if (document.activeElement) document.activeElement.blur();
   if (promptResolve) { promptResolve(null); promptResolve = null; }
 };
